@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trig Racer - Full Experience--ELYASSINI</title>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0a0c; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; touch-action: none; color: #fff; }
+        canvas { display: block; background: radial-gradient(circle at center, #1a1a24 0%, #0a0a0c 100%); }
+        
+        #hud {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(10, 10, 15, 0.8); padding: 12px 30px; border-radius: 40px;
+            border: 1px solid rgba(0, 255, 204, 0.3); box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
+            display: flex; gap: 40px; pointer-events: none; z-index: 5; font-size: 1.2rem; font-weight: bold; letter-spacing: 2px;
+            display: none; /* Masqué au départ */
+        }
+
+        .hud-item { display: flex; align-items: center; gap: 8px; }
+        .text-cyan { color: #00ffcc; text-shadow: 0 0 8px rgba(0, 255, 204, 0.6); }
+        .text-gold { color: #ffd700; text-shadow: 0 0 8px rgba(255, 215, 0, 0.6); }
+
+        /* Styles génériques pour les menus (Glassmorphism) */
+        .screen-overlay { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 10, 15, 0.9); backdrop-filter: blur(10px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10;
+        }
+
+        .menu-box {
+            background: rgba(20, 20, 25, 0.8); padding: 40px; border-radius: 20px; 
+            border: 1px solid #00ffcc; box-shadow: 0 0 30px rgba(0, 255, 204, 0.2);
+            text-align: center; width: 320px;
+        }
+
+        h1 { color: #00ffcc; margin-top: 0; font-size: 2.5rem; text-shadow: 0 0 15px #00ffcc; letter-spacing: 3px; }
+        h2 { font-size: 1.8rem; margin-bottom: 10px; }
+
+        button { 
+            padding: 15px 30px; background: transparent; border: 2px solid #00ffcc; color: #00ffcc; 
+            font-weight: bold; cursor: pointer; border-radius: 8px; font-size: 1.1rem; transition: all 0.3s ease; 
+            text-transform: uppercase; letter-spacing: 1px; width: 100%; margin-top: 15px;
+        }
+        button:hover { background: #00ffcc; color: #000; box-shadow: 0 0 20px #00ffcc; }
+        
+        input { 
+            padding: 12px; width: 80px; border-radius: 8px; border: 1px solid #444; 
+            background: rgba(0,0,0,0.5); color: #fff; margin-bottom: 15px; text-align: center; font-size: 1.2rem; 
+        }
+
+        #mobile-controls {
+            display: none; position: fixed; bottom: 40px; width: 100%;
+            justify-content: space-between; padding: 0 40px; box-sizing: border-box; z-index: 5;
+        }
+        .touch-btn {
+            width: 70px; height: 70px; background: rgba(0, 255, 204, 0.05); backdrop-filter: blur(5px);
+            border: 2px solid rgba(0, 255, 204, 0.5); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: rgba(0, 255, 204, 0.8); font-size: 1.8rem; user-select: none; transition: 0.1s;
+        }
+        .touch-btn:active { background: rgba(0, 255, 204, 0.2); transform: scale(0.95); }
+
+        @media (pointer: coarse) { #mobile-controls { display: flex; } }
+        
+        #trig-legend {
+            position: absolute; bottom: 20px; left: 20px; color: rgba(255,255,255,0.6);
+            font-size: 0.9rem; pointer-events: none; font-family: monospace; display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="boot-screen" class="screen-overlay">
+    <div class="menu-box">
+        <h1 style="font-size: 2rem;">SYSTÈME TRIG</h1>
+        <p style="color: #aaa;">Initialisation requise.</p>
+        <button onclick="bootSystem()">ACTIVER</button>
+    </div>
+</div>
+
+<div id="setup-screen" class="screen-overlay" style="display: none;">
+    <div class="menu-box">
+        <h1>TRIG RACER</h1>
+        <p style="color: #aaa; margin-bottom: 20px;">Maîtrisez les vecteurs pour gagner.</p>
+        <label style="display: block; margin-bottom: 10px; font-size: 0.9rem; color: #00ffcc;">DURÉE (SECONDES)</label>
+        <input type="number" id="inputTime" value="30">
+        <br>
+        <button onclick="demarrerJeu()">DÉMARRER LA SESSION</button>
+    </div>
+</div>
+
+<div id="end-screen" class="screen-overlay" style="display: none;">
+    <div class="menu-box">
+        <h2 id="end-title">RÉSULTAT</h2>
+        <p id="end-message" style="color: #aaa; margin-bottom: 20px; font-size: 1.1rem;"></p>
+        <div style="font-size: 2rem; margin-bottom: 20px;" class="text-gold">
+            🪙 <span id="end-score">0</span>
+        </div>
+        <button onclick="retourMenu()">RETOUR AU MENU</button>
+    </div>
+</div>
+
+<div id="hud">
+    <div class="hud-item text-cyan">⏱ <span id="timer">0</span>s</div>
+    <div class="hud-item text-gold">🪙 <span id="score">0</span> / <span id="target">0</span></div>
+</div>
+
+<div id="trig-legend">
+    <div style="color: #ff4444;">Vitesse X = cos(θ)</div>
+    <div style="color: #4488ff;">Vitesse Y = sin(θ)</div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="mobile-controls">
+    <div style="display: flex; gap: 20px;">
+        <div class="touch-btn" id="btn-left">◀</div>
+        <div class="touch-btn" id="btn-right">▶</div>
+    </div>
+    <div class="touch-btn" id="btn-up" style="border-color: rgba(255, 215, 0, 0.5); color: rgba(255, 215, 0, 0.8);">GO</div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// --- SYNTHÉTISATEUR AUDIO ---
+let audioCtx;
+let engineOsc, engineGain;
+let ambOsc1, ambOsc2, ambGain;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// Musique d'ambiance calme
+function startAmbientMusic() {
+    if (ambOsc1) return; // Déjà en cours
+    
+    ambOsc1 = audioCtx.createOscillator();
+    ambOsc2 = audioCtx.createOscillator();
+    ambGain = audioCtx.createGain();
+
+    ambOsc1.type = 'sine';
+    ambOsc1.frequency.value = 110; // Note grave (La)
+    
+    ambOsc2.type = 'triangle';
+    ambOsc2.frequency.value = 111.5; // Légèrement décalé pour créer un effet spatial
+
+    ambGain.gain.setValueAtTime(0, audioCtx.currentTime);
+    ambGain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 2); // Fade in doux
+
+    ambOsc1.connect(ambGain);
+    ambOsc2.connect(ambGain);
+    ambGain.connect(audioCtx.destination);
+
+    ambOsc1.start();
+    ambOsc2.start();
+}
+
+function stopAmbientMusic() {
+    if (ambGain) {
+        ambGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1); // Fade out
+        setTimeout(() => {
+            if(ambOsc1) { ambOsc1.stop(); ambOsc1.disconnect(); ambOsc1 = null; }
+            if(ambOsc2) { ambOsc2.stop(); ambOsc2.disconnect(); ambOsc2 = null; }
+        }, 1000);
+    }
+}
+
+// Effets sonores
+function playTone(freq, type, duration, vol) {
+    if (!audioCtx) return;
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    
+    gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    oscillator.start();
+    oscillator.stop(audioCtx.currentTime + duration);
+}
+
+function playCoinSound() {
+    playTone(800, 'sine', 0.1, 0.1);
+    setTimeout(() => playTone(1200, 'sine', 0.15, 0.1), 50);
+}
+
+function playCrashSound() {
+    playTone(150, 'sawtooth', 0.2, 0.3);
+    setTimeout(() => playTone(100, 'square', 0.2, 0.3), 50);
+}
+
+function playWinSound() {
+    playTone(440, 'sine', 0.2, 0.2);
+    setTimeout(() => playTone(554, 'sine', 0.2, 0.2), 200);
+    setTimeout(() => playTone(659, 'sine', 0.4, 0.2), 400);
+}
+
+function playLoseSound() {
+    playTone(300, 'sawtooth', 0.3, 0.2);
+    setTimeout(() => playTone(250, 'sawtooth', 0.5, 0.2), 300);
+}
+
+// Moteur
+function startEngine() {
+    if (!audioCtx) return;
+    if (engineOsc) engineOsc.stop();
+    engineOsc = audioCtx.createOscillator();
+    engineGain = audioCtx.createGain();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 35;
+    engineGain.gain.value = 0.05;
+    engineOsc.connect(engineGain);
+    engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+}
+
+function updateEngine(speed, maxSpeed) {
+    if (!engineOsc || !audioCtx) return;
+    let currentSpeed = Math.abs(speed);
+    let targetFreq = 35 + (currentSpeed / maxSpeed) * 115;
+    let targetVol = 0.05 + (currentSpeed / maxSpeed) * 0.08;
+    engineOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.1);
+    engineGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.1);
+}
+
+function stopEngine() {
+    if (engineOsc) {
+        engineGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+        setTimeout(() => { engineOsc.stop(); engineOsc.disconnect(); engineOsc = null; }, 500);
+    }
+}
+
+// --- LOGIQUE D'INTERFACE ---
+function bootSystem() {
+    initAudio();
+    startAmbientMusic();
+    document.getElementById('boot-screen').style.display = 'none';
+    document.getElementById('setup-screen').style.display = 'flex';
+}
+
+function retourMenu() {
+    document.getElementById('end-screen').style.display = 'none';
+    document.getElementById('setup-screen').style.display = 'flex';
+    startAmbientMusic();
+}
+
+// --- JEU PRINCIPAL ---
+let gameActive = false;
+let score = 0, targetCoins = 0, timeLeft = 0, lastUpdate = 0;
+const car = { x: 0, y: 0, angle: 0, speed: 0, maxSpeed: 7, accel: 0.25, friction: 0.95, w: 34, h: 18 };
+let coins = [], barriers = [], keys = {}, trail = [], particles = [];
+
+function createExplosion(x, y, color, amount) {
+    for (let i = 0; i < amount; i++) {
+        let randomAngle = Math.random() * Math.PI * 2;
+        let particleSpeed = Math.random() * 4 + 1;
+        particles.push({
+            x: x, y: y,
+            vx: Math.cos(randomAngle) * particleSpeed,
+            vy: Math.sin(randomAngle) * particleSpeed,
+            life: 1.0, decay: Math.random() * 0.05 + 0.02,
+            color: color, size: Math.random() * 4 + 2
+        });
+    }
+}
+
+function genererObstacles() {
+    barriers = [];
+    const maxBarriers = 12;
+    const minDistance = 180; 
+    let tentatives = 0;
+
+    while (barriers.length < maxBarriers && tentatives < 100) {
+        let x = Math.random();
+        let y = Math.random();
+        tentatives++;
+        if (Math.abs(x - 0.5) < 0.2 && Math.abs(y - 0.5) < 0.2) continue;
+        let tropProche = barriers.some(b => {
+            let dx = x - b.relX; let dy = y - b.relY;
+            return Math.sqrt(dx*dx + dy*dy) * Math.max(canvas.width, canvas.height) < minDistance;
+        });
+        if (!tropProche) barriers.push({ relX: x, relY: y, w: 100 + Math.random() * 80, h: 20 });
+    }
+}
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+const touchState = { Left: false, Right: false, Up: false };
+function setupTouch(id, key) {
+    const btn = document.getElementById(id);
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); touchState[key] = true; });
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); touchState[key] = false; });
+}
+setupTouch('btn-left', 'Left'); setupTouch('btn-right', 'Right'); setupTouch('btn-up', 'Up');
+
+function demarrerJeu() {
+    stopAmbientMusic(); // Coupe la musique de fond
+    
+    const time = parseInt(document.getElementById('inputTime').value);
+    timeLeft = time;
+    targetCoins = Math.floor(time * 0.8);
+    score = 0;
+    car.x = canvas.width / 2; car.y = canvas.height / 2;
+    car.angle = 0; car.speed = 0;
+    trail = []; particles = [];
+    
+    genererObstacles();
+    coins = Array.from({length: targetCoins + 5}, () => ({ 
+        x: Math.random() * (canvas.width - 40) + 20, y: Math.random() * (canvas.height - 40) + 20 
+    }));
+    
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('trig-legend').style.display = 'block';
+    
+    gameActive = true;
+    lastUpdate = performance.now();
+    
+    startEngine();
+    requestAnimationFrame(update);
+}
+
+function finDeJeu(victoire) {
+    gameActive = false;
+    stopEngine();
+    
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('trig-legend').style.display = 'none';
+    
+    const endScreen = document.getElementById('end-screen');
+    const endTitle = document.getElementById('end-title');
+    const endMessage = document.getElementById('end-message');
+    
+    document.getElementById('end-score').innerText = score + " / " + targetCoins;
+    
+    if(victoire) {
+        endTitle.innerText = "SUCCÈS";
+        endTitle.style.color = "#00ffcc";
+        endMessage.innerText = "Vecteurs maîtrisés à la perfection.";
+        playWinSound();
+    } else {
+        endTitle.innerText = "ÉCHEC";
+        endTitle.style.color = "#ff4444";
+        endMessage.innerText = "Le temps est écoulé. Recalculez vos angles.";
+        playLoseSound();
+    }
+    
+    setTimeout(() => { endScreen.style.display = 'flex'; }, 500);
+}
+
+window.onkeydown = e => keys[e.code] = true;
+window.onkeyup = e => keys[e.code] = false;
+
+function update(timestamp) {
+    if (!gameActive) return;
+    let dt = (timestamp - lastUpdate) / 1000;
+    timeLeft -= dt;
+    lastUpdate = timestamp;
+
+    if (keys['ArrowLeft'] || touchState.Left) car.angle -= 0.08;
+    if (keys['ArrowRight'] || touchState.Right) car.angle += 0.08;
+    if (keys['ArrowUp'] || touchState.Up) {
+        car.speed = Math.min(car.speed + car.accel, car.maxSpeed);
+        trail.push({x: car.x, y: car.y, alpha: 1});
+    } else {
+        car.speed *= car.friction;
+    }
+
+    updateEngine(car.speed, car.maxSpeed);
+
+    if (trail.length > 20) trail.shift();
+    trail.forEach(p => p.alpha -= 0.05);
+    trail = trail.filter(p => p.alpha > 0);
+
+    car.x += car.speed * Math.cos(car.angle);
+    car.y += car.speed * Math.sin(car.angle);
+
+    if (car.x < 0) car.x = canvas.width; if (car.x > canvas.width) car.x = 0;
+    if (car.y < 0) car.y = canvas.height; if (car.y > canvas.height) car.y = 0;
+
+    particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life -= p.decay; });
+    particles = particles.filter(p => p.life > 0);
+
+    coins.forEach((c, i) => {
+        if (Math.hypot(car.x - c.x, car.y - c.y) < 30) { 
+            playCoinSound(); createExplosion(c.x, c.y, '#ffd700', 15); 
+            coins.splice(i, 1); score++; 
+        }
+    });
+
+    barriers.forEach(b => {
+        let bx = b.relX * canvas.width; let by = b.relY * canvas.height;
+        if (car.x + car.w/2 > bx && car.x - car.w/2 < bx + b.w && 
+            car.y + car.h/2 > by && car.y - car.h/2 < by + b.h) {
+            playCrashSound(); createExplosion(car.x, car.y, '#ff0055', 20); 
+            timeLeft -= 0.5; car.speed = -3;
+            car.x += car.speed * Math.cos(car.angle); car.y += car.speed * Math.sin(car.angle);
+        }
+    });
+
+    draw();
+
+    if (score >= targetCoins) {
+        finDeJeu(true);
+    } else if (timeLeft <= 0) {
+        finDeJeu(false);
+    } else {
+        requestAnimationFrame(update);
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+    ctx.lineWidth = 1;
+    for(let i=0; i<canvas.width; i+=50) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); }
+    for(let i=0; i<canvas.height; i+=50) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvas.width,i); ctx.stroke(); }
+
+    trail.forEach((p, index) => {
+        ctx.fillStyle = `rgba(0, 255, 204, ${p.alpha})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, index / 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    barriers.forEach(b => {
+        let bx = b.relX * canvas.width; let by = b.relY * canvas.height;
+        ctx.shadowBlur = 10; ctx.shadowColor = "#ff0055";
+        ctx.fillStyle = "rgba(255, 0, 85, 0.2)"; ctx.fillRect(bx, by, b.w, b.h);
+        ctx.strokeStyle = "#ff0055"; ctx.lineWidth = 2; ctx.strokeRect(bx, by, b.w, b.h);
+    });
+
+    ctx.shadowBlur = 15; ctx.shadowColor = "#ffd700"; ctx.fillStyle = "#ffd700";
+    coins.forEach(c => { 
+        ctx.beginPath(); ctx.arc(c.x, c.y, 8, 0, Math.PI * 2); ctx.fill(); 
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(c.x - 2, c.y - 2, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffd700";
+    });
+
+    particles.forEach(p => {
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+        ctx.shadowBlur = 10; ctx.shadowColor = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+    });
+    ctx.globalAlpha = 1.0; ctx.shadowBlur = 0;
+
+    ctx.shadowBlur = 20; ctx.shadowColor = "#00ffcc";
+    ctx.save();
+    ctx.translate(car.x, car.y); ctx.rotate(car.angle);
+    ctx.fillStyle = "#00ffcc"; ctx.fillRect(-car.w/2, -car.h/2, car.w, car.h);
+    ctx.fillStyle = "#111"; ctx.fillRect(-car.w/4, -car.h/2 - 1, car.w/2, car.h + 2);
+    ctx.fillStyle = "#fff"; ctx.fillRect(car.w/2-6, -car.h/2+2, 4, 4); ctx.fillRect(car.w/2-6, car.h/2-6, 4, 4);
+    ctx.restore();
+    
+    ctx.shadowBlur = 0;
+    let vectorLength = car.speed * 15;
+    if (vectorLength > 5) {
+        ctx.strokeStyle = "#ff4444"; ctx.lineWidth = 3; ctx.beginPath();
+        ctx.moveTo(car.x, car.y); ctx.lineTo(car.x + Math.cos(car.angle) * vectorLength, car.y); ctx.stroke();
+        ctx.strokeStyle = "#4488ff"; ctx.beginPath();
+        ctx.moveTo(car.x, car.y); ctx.lineTo(car.x, car.y + Math.sin(car.angle) * vectorLength); ctx.stroke();
+    }
+
+    document.getElementById('timer').innerText = Math.max(0, Math.ceil(timeLeft));
+    document.getElementById('score').innerText = score;
+    document.getElementById('target').innerText = targetCoins;
+}
+</script>
+</body>
+</html>
